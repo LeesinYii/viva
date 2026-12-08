@@ -41,8 +41,11 @@ func Combobox[T comparable](c C, Value *T, choices []T, nameOf func(T) string, L
 // itself in place of the label and detail. They draw only: a press on them chooses the
 // option, and the field shows the chosen option's label and detail.
 type ComboboxOption struct {
-	Label, Detail, Search      string
-	Disabled                   bool
+	Label, Detail, Search string
+	Disabled              bool
+	// Icon, when it has any geometry, is painted before the label in the list and
+	// before the field's text while it is that option's value, as a Select's is.
+	Icon                       gfx.Icon
 	Leading, Trailing, Content ComboboxPaint
 }
 
@@ -368,6 +371,12 @@ func (o ComboboxOption) SameAs(p ComboboxOption) bool {
 		p.Leading.Paint != nil || p.Trailing.Paint != nil || p.Content.Paint != nil {
 		return false
 	}
+	// Icons are compiled, fixed glyphs: their sizes and view box tell one from
+	// another without walking every command on each paint.
+	if o.Icon.ViewBox != p.Icon.ViewBox || o.Icon.Stroke != p.Icon.Stroke ||
+		len(o.Icon.Commands) != len(p.Icon.Commands) || len(o.Icon.Layers) != len(p.Icon.Layers) {
+		return false
+	}
 	return o.Label == p.Label && o.Detail == p.Detail && o.Search == p.Search && o.Disabled == p.Disabled &&
 		o.Leading.Width == p.Leading.Width && o.Trailing.Width == p.Trailing.Width && o.Content.Width == p.Content.Width
 }
@@ -423,7 +432,7 @@ func (b Box) Describe(describe func(i int) ComboboxOption) Box {
 	s.SetDescs(append(s.GetDescs()[:0], s.GetScratch()...))
 	s.SetOpts(s.GetOpts()[:0])
 	for i, d := range s.GetDescs() {
-		s.SetOpts(append(s.GetOpts(), SingleSelectOption{Value: s.GetKeys()[i], Label: d.Label, Detail: d.Detail, Search: d.Search, Disabled: d.Disabled, Leading: d.Leading, Trailing: d.Trailing, Content: d.Content}))
+		s.SetOpts(append(s.GetOpts(), SingleSelectOption{Value: s.GetKeys()[i], Label: d.Label, Detail: d.Detail, Search: d.Search, Disabled: d.Disabled, Icon: d.Icon, Leading: d.Leading, Trailing: d.Trailing, Content: d.Content}))
 	}
 	s.ListPtr().SetOptions(s.GetOpts())
 	return b
